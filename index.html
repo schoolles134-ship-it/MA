@@ -1,0 +1,586 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ментальная Арифметика - Магазин Разработок</title>
+    <style>
+        /* --- СБРОС СТИЛЕЙ И БАЗОВЫЕ НАСТРОЙКИ --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* --- ШАПКА САЙТА --- */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* --- СЕТКА ТОВАРОВ (ВИТРИНА) --- */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        /* --- КАРТОЧКА ТОВАРА --- */
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .card-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+
+        .card-content {
+            padding: 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: #2d3748;
+        }
+
+        .card-desc {
+            font-size: 0.95rem;
+            color: #718096;
+            margin-bottom: 1rem;
+            flex-grow: 1;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+        }
+
+        .price {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .btn-buy {
+            background-color: #48bb78;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .btn-buy:hover {
+            background-color: #38a169;
+        }
+
+        /* --- МОДАЛЬНОЕ ОКНО --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        @media (min-width: 768px) {
+            .modal-content {
+                flex-direction: row;
+            }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #aaa;
+            z-index: 20;
+            line-height: 1;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        /* --- КАРУСЕЛЬ В МОДАЛЬНОМ ОКНЕ --- */
+        .modal-gallery {
+            flex: 1;
+            background: #f7fafc;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* 🔧 Картинки позиционируются абсолютно - друг над другом */
+        .modal-gallery img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* 🔧 Только активная картинка видима */
+        .modal-gallery img.active {
+            opacity: 1;
+            z-index: 1;
+        }
+
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.9);
+            border: none;
+            font-size: 1.5rem;
+            padding: 10px;
+            cursor: pointer;
+            z-index: 10;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .gallery-nav:hover {
+            background: white;
+        }
+
+        .prev-btn { left: 10px; }
+        .next-btn { right: 10px; }
+
+        /* --- ИНФОРМАЦИЯ В МОДАЛЬНОМ ОКНЕ --- */
+        .modal-info {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            color: #2d3748;
+        }
+
+        .modal-price {
+            font-size: 1.5rem;
+            color: #48bb78;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-desc {
+            color: #4a5568;
+            margin-bottom: 2rem;
+            white-space: pre-line;
+        }
+
+        .modal-actions {
+            margin-top: auto;
+        }
+
+        .btn-buy-large {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-buy-large:hover {
+            background-color: #5a67d8;
+        }
+
+        /* Индикаторы карусели (точки внизу) */
+        .carousel-dots {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .dot.active {
+            background: rgba(0,0,0,0.8);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- ШАПКА -->
+    <header>
+        <h1>Ментальная Арифметика</h1>
+        <p>Лучшие материалы для развития интеллекта</p>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <div class="container">
+        <div class="products-grid" id="products-grid">
+            <!-- Карточки генерируются скриптом -->
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" id="close-modal">&times;</span>
+            
+            <!-- Галерея картинок (Слева) -->
+            <div class="modal-gallery" id="modal-gallery">
+                <button class="gallery-nav prev-btn" id="prev-img">&#10094;</button>
+                
+                <!-- Картинки будут вставляться через JS -->
+                <div id="gallery-images-container"></div>
+                
+                <button class="gallery-nav next-btn" id="next-img">&#10095;</button>
+                
+                <!-- Точки-индикаторы -->
+                <div class="carousel-dots" id="carousel-dots"></div>
+            </div>
+
+            <!-- Информация о товаре (Справа) -->
+            <div class="modal-info">
+                <h2 class="modal-title" id="modal-title">Название товара</h2>
+                <div class="modal-price" id="modal-price">0 ₽</div>
+                <div class="modal-desc" id="modal-desc">Описание товара...</div>
+                
+                <div class="modal-actions">
+                    <a href="#" id="modal-buy-link" class="btn-buy btn-buy-large" target="_blank">Купить сейчас</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // НАСТРОЙКИ ТОВАРОВ (РЕДАКТИРОВАТЬ ЗДЕСЬ)
+        // ==========================================
+        
+        const products = [
+            {
+                id: 1,
+                title: "Набор карточек 'Соробан'",
+                shortDesc: "Яркие карточки с изображением абакуса для быстрого запоминания.",
+                fullDesc: "Этот набор включает 50 прочных карточек с крупными изображениями косточек абакуса. Идеально подходит для групповых занятий и домашней тренировки. Карточки ламинированы и устойчивы к износу.",
+                price: "490 ₽",
+                buyLink: "https://your-payment-link.com/product1",
+                // 🔧 ПЕРВАЯ картинка = моя (видна в карточке и первая в модальном окне)
+                // 🔧 ВТОРАЯ картинка = ваша локальная (видна только при переключении в модальном окне)
+                images: [
+                    "https://image.qwenlm.ai/public_source/9e7611e6-50a3-4d78-ae5f-3f302bdc7ee4/16ea493ff-2ca9-4486-8fe5-46430de75609.png",
+                    "image1.png"
+                ]
+            },
+            {
+                id: 2,
+                title: "Рабочая тетрадь 'Малыш'",
+                shortDesc: "Красочная тетрадь для детей 6-9 лет. Основы счета.",
+                fullDesc: "Полный курс ментальной арифметики для начинающих. 100 страниц упражнений: от простого сложения до работы с большими числами. Включает игровые элементы и наклейки для мотивации.",
+                price: "850 ₽",
+                buyLink: "https://your-payment-link.com/product2",
+                images: [
+                    "https://image.qwenlm.ai/public_source/9e7611e6-50a3-4d78-ae5f-3f302bdc7ee4/177b44c2b-a2b4-4030-8c3f-5ced524bb443.png",
+                    "image2.png"
+                ]
+            },
+            {
+                id: 3,
+                title: "Приложение 'Математик PRO'",
+                shortDesc: "Цифровая игра для тренировки скорости счета на планшете.",
+                fullDesc: "Увлекательное приложение для iOS и Android. Тренирует реакцию и точность. 5 уровней сложности, система достижений и статистика прогресса.",
+                price: "1200 ₽",
+                buyLink: "https://your-payment-link.com/product3",
+                images: [
+                    "https://image.qwenlm.ai/public_source/9e7611e6-50a3-4d78-ae5f-3f302bdc7ee4/1be794b11-9a1f-4999-9a78-b02a06009eff.png",
+                    "image3.png"
+                ]
+            },
+            {
+                id: 4,
+                title: "Сертификат выпускника",
+                shortDesc: "Официальный бланк сертификата об окончании курса.",
+                fullDesc: "Красивый именной сертификат для награждения учеников. Печатается на плотной дизайнерской бумаге. В комплекте идут золотые наклейки-печати.",
+                price: "200 ₽",
+                buyLink: "https://your-payment-link.com/product4",
+                images: [
+                    "https://image.qwenlm.ai/public_source/9e7611e6-50a3-4d78-ae5f-3f302bdc7ee4/1a8603568-f814-415a-98e2-192c9935e26e.png"
+                    // Вторая картинка не обязательна - если только одна, стрелки скроются
+                ]
+            }
+        ];
+
+        // ==========================================
+        // ЛОГИКА РАБОТЫ САЙТА
+        // ==========================================
+
+        const gridElement = document.getElementById('products-grid');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const closeModalBtn = document.getElementById('close-modal');
+        const galleryContainer = document.getElementById('gallery-images-container');
+        const dotsContainer = document.getElementById('carousel-dots');
+        
+        // Элементы внутри модального окна
+        const modalTitle = document.getElementById('modal-title');
+        const modalPrice = document.getElementById('modal-price');
+        const modalDesc = document.getElementById('modal-desc');
+        const modalBuyLink = document.getElementById('modal-buy-link');
+        const prevBtn = document.getElementById('prev-img');
+        const nextBtn = document.getElementById('next-img');
+
+        let currentProduct = null;
+        let currentImageIndex = 0;
+
+        // 1. Отрисовка карточек товаров
+        function renderProducts() {
+            gridElement.innerHTML = '';
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <img src="${product.images[0]}" alt="${product.title}" class="card-image">
+                    <div class="card-content">
+                        <h3 class="card-title">${product.title}</h3>
+                        <p class="card-desc">${product.shortDesc}</p>
+                        <div class="card-footer">
+                            <span class="price">${product.price}</span>
+                            <button class="btn-buy" onclick="openProductModal(${product.id})">Купить</button>
+                        </div>
+                    </div>
+                `;
+                gridElement.appendChild(card);
+            });
+        }
+
+        // 2. Открытие модального окна
+        window.openProductModal = function(id) {
+            currentProduct = products.find(p => p.id === id);
+            if (!currentProduct) return;
+
+            // Заполняем данные
+            modalTitle.textContent = currentProduct.title;
+            modalPrice.textContent = currentProduct.price;
+            modalDesc.textContent = currentProduct.fullDesc;
+            modalBuyLink.href = currentProduct.buyLink;
+
+            // Настраиваем карусель
+            setupCarousel(currentProduct.images);
+
+            // Показываем окно
+            modalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        };
+
+        // 3. Закрытие модального окна
+        function closeProductModal() {
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        closeModalBtn.addEventListener('click', closeProductModal);
+        
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeProductModal();
+        });
+
+        // 4. Логика карусели
+        function setupCarousel(images) {
+            // Очищаем контейнер
+            galleryContainer.innerHTML = '';
+            dotsContainer.innerHTML = '';
+
+            currentImageIndex = 0;
+
+            // Создаём картинки динамически
+            images.forEach((src, index) => {
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = currentProduct.title;
+                // Первая картинка активна по умолчанию
+                img.className = index === 0 ? 'active' : '';
+                galleryContainer.appendChild(img);
+
+                // Создаём точки-индикаторы
+                const dot = document.createElement('div');
+                dot.className = 'dot' + (index === 0 ? ' active' : '');
+                dot.addEventListener('click', () => showImage(index));
+                dotsContainer.appendChild(dot);
+            });
+
+            updateCarouselButtons();
+        }
+
+        function updateCarouselButtons() {
+            if (!currentProduct) return;
+            const hasMultiple = currentProduct.images.length > 1;
+            prevBtn.style.display = hasMultiple ? 'flex' : 'none';
+            nextBtn.style.display = hasMultiple ? 'flex' : 'none';
+            dotsContainer.style.display = hasMultiple ? 'flex' : 'none';
+        }
+
+        function showImage(index) {
+            if (!currentProduct) return;
+            const count = currentProduct.images.length;
+            const images = galleryContainer.querySelectorAll('img');
+            const dots = dotsContainer.querySelectorAll('.dot');
+            
+            // Циклическая прокрутка
+            if (index < 0) index = count - 1;
+            if (index >= count) index = 0;
+
+            currentImageIndex = index;
+
+            // Переключаем активный класс у картинок
+            images.forEach((img, i) => {
+                img.classList.toggle('active', i === currentImageIndex);
+            });
+
+            // Переключаем активный класс у точек
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === currentImageIndex);
+            });
+        }
+
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showImage(currentImageIndex - 1);
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showImage(currentImageIndex + 1);
+        });
+
+        // Запуск отрисовки при загрузке
+        renderProducts();
+
+    </script>
+</body>
+</html>
+```
+
+## 📋 Как это работает:
+
+| Элемент | Первая картинка | Вторая картинка |
+|---------|-----------------|-----------------|
+| **В карточке товара** | ✅ Видна (моя) | ❌ Не видна |
+| **В модальном окне (сначала)** | ✅ Видна полностью | ❌ Скрыта |
+| **В модальном окне (после →)** | ❌ Скрыта | ✅ Видна полностью (ваша) |
+
+## 🔧 Что нужно сделать вам:
+
+1. Положите файлы `image1.png`, `image2.png`, `image3.png` **в ту же папку**, где лежит `index.html`
+
+2. Если хотите заменить мои картинки на свои — просто поменяйте URL в массиве `images`:
+```javascript
+images: [
+    "ваша-картинка-для-карточки.png",  // Первая
+    "image1.png"                        // Вторая (локальная)
+]
+```
